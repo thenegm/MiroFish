@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from llm_fallback import fallbacks_for, is_skipped, should_fall_back
+
 
 def is_gpt5_family(model: Optional[str]) -> bool:
     """Return True when model belongs to GPT-5 family aliases/snapshots."""
@@ -17,7 +19,7 @@ def is_gpt5_family(model: Optional[str]) -> bool:
     return model.strip().lower().startswith("gpt-5")
 
 
-def create_chat_completion(
+def _send_chat_completion(
     client: Any,
     *,
     model: str,
@@ -27,7 +29,7 @@ def create_chat_completion(
     response_format: Optional[Dict[str, Any]] = None,
 ) -> Any:
     """
-    Create a chat completion with model-specific request parameters.
+    Send one chat completion with model-specific request parameters.
 
     Compatibility strategy:
     - For GPT-5 family, avoid sending temperature by default.
@@ -55,6 +57,20 @@ def create_chat_completion(
             kwargs["max_tokens"] = max_tokens
 
     return client.chat.completions.create(**kwargs)
+
+
+def create_chat_completion(client: Any, *, model: str, **params: Any) -> Any:
+    """Create a chat completion, using LLM_FALLBACK_MODELS when configured."""
+    *others, last = [model, *(item.name for item in fallbacks_for(model))]
+    for name in others:
+        if is_skipped(name):
+            continue
+        try:
+            return _send_chat_completion(client, model=name, **params)
+        except Exception as error:
+            if not should_fall_back(name, error):
+                raise
+    return _send_chat_completion(client, model=last, **params)
 
 
 def extract_chat_completion_text(response: Any) -> str:
