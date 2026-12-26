@@ -115,6 +115,8 @@ def setup_oasis_logging(log_dir: str):
         logger.propagate = False
 
 
+from llm_throttle import max_concurrency, throttle_model
+
 try:
     from camel.models import ModelFactory
     from camel.types import ModelPlatformType
@@ -461,10 +463,11 @@ class RedditSimulationRunner:
         
         print(f"LLM配置: model={llm_model}, base_url={llm_base_url[:40] if llm_base_url else '默认'}...")
         
-        return ModelFactory.create(
+        model = ModelFactory.create(
             model_platform=ModelPlatformType.OPENAI,
             model_type=llm_model,
         )
+        return throttle_model(model, account=(llm_base_url, llm_api_key))
     
     def _get_active_agents_for_round(
         self, 
@@ -578,7 +581,7 @@ class RedditSimulationRunner:
             agent_graph=self.agent_graph,
             platform=oasis.DefaultPlatformType.REDDIT,
             database_path=db_path,
-            semaphore=30,  # 限制最大并发 LLM 请求数，防止 API 过载
+            semaphore=max_concurrency(),  # 限制最大并发 LLM 请求数，防止 API 过载
         )
         
         await self.env.reset()
