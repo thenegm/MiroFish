@@ -27,4 +27,5 @@ Starting uses no Gemini allowance. Restart the backend after changing `.env`.
 - Use only the user's own key and project; do not use a second Google account or project to get around free limits.
 - Never print keys. Mask `.env` by setting name before showing any of it; do not use `tail` or `cat` on it.
 - Tests: `cd backend && .venv/Scripts/python.exe -m pytest tests -q`
-- My changes to MiroFish are not committed. Do not discard them.
+- My changes are in `main` of my fork (`origin`, public). The original project is `upstream`: never push there. `main` is protected, so change it through a pull request.
+- `.env`, simulation folders and `saved-results/` exist only on this computer. Do not discard or publish them.
